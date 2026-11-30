@@ -63,10 +63,10 @@ cmp.setup {
         end, { "i", "s" })
     }),
     sources = cmp.config.sources({
-        { name = 'buffer' },
         { name = 'nvim_lsp' },
         { name = 'luasnip' },
         { name = 'nvim_lua' },
+        { name = 'buffer' },
         {
             name = 'look',
             keyword_length = 2,
@@ -84,10 +84,8 @@ cmp.setup {
                 end,
             },
         },
-        { name = 'pandoc_references' },
         { name = 'otter' },
         { name = 'emoji' },
-        { name = 'treesitter', keyword_length = 5, max_item_count = 3 },
         { name = 'cmp_pandoc'},
 --        { name = 'skkeleton' },
     }),
@@ -98,7 +96,6 @@ require 'cmp_pandoc'.setup({filetypes = {"qmd", "pandoc", "markdown", "rmd", "qu
 -- Set configuration for specific filetype.
 cmp.setup.filetype('gitcommit', {
     sources = cmp.config.sources(
-        { { name = 'cmp_git' }, },
         { { name = 'buffer' }, }
     )
 })

@@ -23,12 +23,7 @@ map("n", "<leader>fz", "<cmd>Files<CR>", opts)
 map("n", "<leader>de", "<cmd>Sessions<CR>", opts)
 map("n", "<leader>dq", "<cmd>SQuit<CR>", opts)
 
--- automatic insert a matching brace
-map("i", "{", "{}<esc>ha")
-map("i", "[", "[]<esc>ha")
-map("i", "(", "()<esc>ha")
-map("i", '"', '""<esc>ha')
--- map('i', '<', '<><esc>ha')
+-- automatic matching braces/quotes: handled by mini.pairs (see lazy_plugins.lua)
 
 -- in case you want to disable/enable nvim-cmp by keymap.
 --map("n", "<leader>jz", "<cmd>lua require('cmp').setup.buffer({ enabled = false })<CR>", opts)
@@ -106,10 +101,10 @@ local lbuf = vim.lsp.buf
 local dia = vim.diagnostic
 
 function M.diagnostic_goto(next, severity)
-	local go = next and dia.goto_next or dia.goto_prev
+	local count = next and 1 or -1
 	severity = severity and dia.severity[severity] or nil
 	return function()
-		go({ severity = severity })
+		dia.jump({ count = count, severity = severity, float = true })
 	end
 end
 

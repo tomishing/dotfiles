@@ -4,8 +4,18 @@ return {
 		lazy = false,
 		priority = 1000,
 		config = function()
+			require("nightfox").setup({
+				groups = {
+					all = {
+						WinSeparator = { fg = "palette.comment", bg = "NONE" },
+					},
+				},
+			})
 			vim.cmd.colorscheme("nordfox")
 		end,
+		-- config = function()
+		-- 	vim.cmd.colorscheme("nordfox")
+		-- end,
 	},
 	{
 		"nvim-lualine/lualine.nvim",
@@ -77,7 +87,14 @@ return {
 	{ "petertriho/nvim-scrollbar" },
 	{ "kevinhwang91/nvim-hlslens", lazy = true },
 	{ "lambdalisue/readablefold.vim", event = { "BufReadPre", "BufNewFile" } },
-	{ "akinsho/toggleterm.nvim", version = "*", config = true },
+	{
+		"akinsho/toggleterm.nvim",
+		version = "*",
+		opts = {
+			start_in_insert = true,
+			persist_mode = false,
+		},
+	},
 	--    { 'lukas-reineke/indent-blankline.nvim',
 	--        main = "ibl",
 	--        opts = {},
@@ -141,11 +158,7 @@ return {
 		"folke/noice.nvim",
 		lazy = true,
 		-- event = 'VeryLazy',
-		config = function()
-			require("noice").setup({
-				-- add any options here
-			})
-		end,
+		-- setup() is called in config.lua
 		dependencies = {
 			"MunifTanjim/nui.nvim",
 			{
@@ -178,7 +191,13 @@ return {
 			require("nvim-ts-autotag").setup()
 		end,
 	},
-	{ "echasnovski/mini.nvim", version = "*" },
+	{
+		"echasnovski/mini.nvim",
+		version = "*",
+		config = function()
+			require("mini.pairs").setup() -- auto-close brackets and quotes
+		end,
+	},
 	{
 		"norcalli/nvim-colorizer.lua",
 		config = function()

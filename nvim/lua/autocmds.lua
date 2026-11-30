@@ -61,7 +61,15 @@ autocmd(
     {
         group = 'format',
         pattern = { "*" },
-        command = [[%s/\s\+$//e]],
+        callback = function()
+            -- markdown uses two trailing spaces as a hard line break
+            if bo.filetype == "markdown" or bo.binary or not bo.modifiable then
+                return
+            end
+            local view = fn.winsaveview()
+            vim.cmd([[keeppatterns %s/\s\+$//e]])
+            fn.winrestview(view)
+        end,
     }
 )
 

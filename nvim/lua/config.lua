@@ -2,14 +2,10 @@
 local g = vim.g
 local cmd = vim.cmd
 local fn = vim.fn
-local api = vim.api
 local bo = vim.bo
 
 -- folding
 g.markdown_folding = 1
-
--- theme
-api.nvim_set_hl(0, "WinSeparator", { fg = "grey", bg = "None", default = true })
 
 --serch engine
 --setting for search over dictionary.com
@@ -28,38 +24,18 @@ g.browser_search_default_engine = "cambridge"
 --use cc instead of S
 require("leap").add_default_mappings()
 
---vim-repeat
-fn["repeat#set"](api.nvim_replace_termcodes("<Plug>MyWonderfulMap", true, false, true), vim.v.count)
-
 -- fzf_session setting
 g.fzf_session_path = "/home/tomishing/.config/nvim/session"
 
 
--- toggleterm setup
-require("toggleterm").setup({
-	start_in_insert = true,
-	persist_mode = false,
-})
-
 --- lualineO
 -- theme: eg. papercolor_dark
 
-local function getWords()
-	local words = fn.wordcount().words .. " words"
-	if bo.filetype == "markdown" then
-		return words
-	else
-		return nil
-	end
+local function is_markdown()
+	return bo.filetype == "markdown"
 end
-local function luax(wordc)
-	local a
-	if wordc ~= nil then
-		a = { wordc, "encoding", "filetype" }
-	else
-		a = { "encoding", "filetype", "fileformat" }
-	end
-	return a
+local function word_count()
+	return fn.wordcount().words .. " words"
 end
 
 require("lualine").setup({
@@ -68,8 +44,19 @@ require("lualine").setup({
 		-- globalstatus = true,
 	},
 	sections = {
-		--        lualine_x = {getWords, 'encoding', 'filetype'},
-		lualine_x = luax(getWords),
+		-- markdown: word count, encoding, filetype
+		-- others:   encoding, filetype, fileformat
+		lualine_x = {
+			{ word_count, cond = is_markdown },
+			"encoding",
+			"filetype",
+			{
+				"fileformat",
+				cond = function()
+					return not is_markdown()
+				end,
+			},
+		},
 	},
 })
 
@@ -143,20 +130,15 @@ require("mason").setup({
 		},
 	},
 })
+-- LSP (Neovim 0.11+ API). nvim-lspconfig only supplies the server definitions.
+-- Shared settings for every server:
+vim.lsp.config("*", {
+	capabilities = require("cmp_nvim_lsp").default_capabilities(),
+})
+-- mason-lspconfig v2 automatically enables every server installed with Mason.
 require("mason-lspconfig").setup()
-
--- Setup lspconfig.
--- local capabilities = require('cmp_nvim_lsp').default_capabilities(vim.lsp.protocol.make_client_capabilities())
-local capabilities = require("cmp_nvim_lsp").default_capabilities()
-local nvim_lsp = require("lspconfig")
--- Replace <YOUR_LSP_SERVER> with each lsp server you've enabled.
-local servers = { "r_language_server", "pyright", "lua_ls", "sqlls", "vimls", "html", "marksman", "yamlls" }
-
-for _, lsp in ipairs(servers) do
-	nvim_lsp[lsp].setup({
-		capabilities = capabilities,
-	})
-end
+-- Also enable servers that may be installed outside Mason (calling enable twice is harmless).
+vim.lsp.enable({ "r_language_server", "pyright", "lua_ls", "sqlls", "vimls", "html", "marksman", "yamlls" })
 
 -- LSP handlers
 --vim.lsp.handlers["textDocument/publishDiagnostics"] = vim.lsp.with(
@@ -189,8 +171,6 @@ require("noice").setup({
 		inc_rename = false, -- enables an input dialog for inc-rename.nvim
 		lsp_doc_border = false, -- add a border to hover docs and signature help
 	},
-	timout = 3000,
-	stages = "static",
 	-- require('quarto').setup(),
 })
 
@@ -213,7 +193,6 @@ require("conform").setup({
 		json = { "biome" },
 		-- Markdown / HTML / YAML
 		markdown = { "prettierd" },
-		markdown_inline = { "prettierd" },
 		html = { "prettierd" },
 		yaml = { "prettierd" },
 		-- Lua
@@ -221,10 +200,10 @@ require("conform").setup({
 		-- Python
 		python = { "ruff" },
 		-- SQL
-		sql = { "sqlfluff", "sqlfmt" },
+		sql = { "sqlfluff", "sqlfmt", stop_after_first = true },
 	},
 	format_on_save = {
 		timeout_ms = 1000,
-		lsp_fallback = false, -- IMPORTANT: prevent LSP formatting conflicts
+		lsp_format = "never", -- IMPORTANT: prevent LSP formatting conflicts
 	},
 })
