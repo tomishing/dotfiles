@@ -13,79 +13,145 @@ return {
 			})
 			vim.cmd.colorscheme("nordfox")
 		end,
-		-- config = function()
-		-- 	vim.cmd.colorscheme("nordfox")
-		-- end,
 	},
 	{
 		"nvim-lualine/lualine.nvim",
-		lazy = true,
-		dependencies = {
-			"nvim-tree/nvim-web-devicons",
-		},
+		event = "VeryLazy",
+		dependencies = { "nvim-tree/nvim-web-devicons" },
+		config = function()
+			-- markdown: word count, encoding, filetype
+			-- others:   encoding, filetype, fileformat
+			local function is_markdown()
+				return vim.bo.filetype == "markdown"
+			end
+			local function word_count()
+				return vim.fn.wordcount().words .. " words"
+			end
+			require("lualine").setup({
+				options = { theme = "auto" },
+				sections = {
+					lualine_x = {
+						{ word_count, cond = is_markdown },
+						"encoding",
+						"filetype",
+						{
+							"fileformat",
+							cond = function()
+								return not is_markdown()
+							end,
+						},
+					},
+				},
+			})
+		end,
 	},
 	{
 		"nvim-tree/nvim-tree.lua",
-		lazy = true,
-		dependencies = {
-			"nvim-tree/nvim-web-devicons",
+		cmd = { "NvimTreeToggle", "NvimTreeFindFile", "NvimTreeOpen" },
+		dependencies = { "nvim-tree/nvim-web-devicons" },
+		opts = {
+			diagnostics = {
+				enable = true,
+				show_on_dirs = false,
+				show_on_open_dirs = true,
+				debounce_delay = 50,
+				severity = {
+					min = vim.diagnostic.severity.HINT,
+					max = vim.diagnostic.severity.ERROR,
+				},
+				icons = {
+					hint = "",
+					info = "",
+					warning = "",
+					error = "",
+				},
+			},
+			filters = { dotfiles = false },
 		},
 	},
 	{
 		"nvim-treesitter/nvim-treesitter",
-		lazy = true,
-		build = { ":TSUpdate" },
+		build = ":TSUpdate",
 		event = { "BufReadPost", "BufNewFile" },
+		config = function()
+			require("nvim-treesitter.configs").setup({
+				ensure_installed = {
+					"r",
+					"json",
+					"python",
+					"lua",
+					"html",
+					"css",
+					"yaml",
+					"vim",
+					"regex",
+					"bash",
+					"markdown",
+					"markdown_inline",
+					"javascript",
+				},
+				highlight = { enable = true },
+			})
+		end,
 	},
 	{ -- fzf
 		"junegunn/fzf",
-		--        build = "./install --bin",
 		event = "VeryLazy",
-		dependencies = {
-			"junegunn/fzf.vim",
-			"dominickng/fzf-session.vim",
-		},
+		dependencies = { "junegunn/fzf.vim" },
 	},
-	--    { 'vim-skk/skkeleton',
-	--       dependencies = {
-	--           'vim-denops/denops.vim',
-	--           event = 'InsertEnter',
-	--       },
-	--    },
 	{ "rhysd/vim-grammarous", ft = "markdown" },
 	{ "preservim/vim-wordy", ft = "markdown" },
 	{ "jeffkreeftmeijer/vim-numbertoggle", event = { "BufReadPre", "BufNewFile" } },
-	{ "lewis6991/gitsigns.nvim", event = { "BufReadPre", "BufNewFile" } },
-	{ -- leap
+	{ "lewis6991/gitsigns.nvim", event = { "BufReadPre", "BufNewFile" }, opts = {} },
+	{ -- leap: s / S with two chars to jump forward / backward
 		url = "https://codeberg.org/andyg/leap.nvim",
-		--'ggandor/leap.nvim',
-		lazy = true,
 		event = "VeryLazy",
 		dependencies = { "tpope/vim-repeat" },
+		config = function()
+			require("leap").add_default_mappings()
+		end,
 	},
 	{
 		"kylechui/nvim-surround",
-		lazy = true,
-		version = "*", -- Use for stability; omit to use `main` branch for the latest features
+		version = "*",
 		event = { "BufReadPost", "BufNewFile" },
-		config = function()
-			require("nvim-surround").setup({
-				-- Configuration here, or leave empty to use defaults
-			})
-		end,
+		opts = {},
 	},
 	{ "psliwka/vim-smoothie" },
 	{ -- lsp
 		"neovim/nvim-lspconfig",
-		lazy = true,
 		event = { "BufReadPre", "BufNewFile" },
 		dependencies = {
 			"williamboman/mason.nvim",
 			"williamboman/mason-lspconfig.nvim",
 		},
+		config = function()
+			require("mason").setup({
+				ui = {
+					icons = {
+						package_installed = "✓",
+						package_pending = "➜",
+						package_uninstalled = "✗",
+					},
+				},
+			})
+			-- Neovim 0.11+ API. nvim-lspconfig only supplies the server definitions.
+			vim.lsp.config("*", {
+				capabilities = require("cmp_nvim_lsp").default_capabilities(),
+			})
+			-- mason-lspconfig v2 automatically enables every server installed with Mason.
+			require("mason-lspconfig").setup()
+			-- Also enable servers that may be installed outside Mason (calling enable twice is harmless).
+			vim.lsp.enable({ "r_language_server", "pyright", "lua_ls", "sqlls", "vimls", "html", "marksman", "yamlls" })
+		end,
 	},
-	{ "petertriho/nvim-scrollbar" },
-	{ "kevinhwang91/nvim-hlslens", lazy = true },
+	{
+		"petertriho/nvim-scrollbar",
+		config = function()
+			require("scrollbar").setup()
+		end,
+	},
+	{ "kevinhwang91/nvim-hlslens", lazy = true, opts = {} }, -- loaded by the n/N/* maps in keymap.lua
 	{ "lambdalisue/readablefold.vim", event = { "BufReadPre", "BufNewFile" } },
 	{
 		"akinsho/toggleterm.nvim",
@@ -95,33 +161,17 @@ return {
 			persist_mode = false,
 		},
 	},
-	--    { 'lukas-reineke/indent-blankline.nvim',
-	--        main = "ibl",
-	--        opts = {},
-	--        event = { 'BufReadPre', 'BufNewFile' },
-	--        config = function()
-	--            require('ibl').setup()
-	--        end
-	--    },
 	{
 		"shellRaining/hlchunk.nvim",
 		event = { "BufReadPre", "BufNewFile" },
-		config = function()
-			require("hlchunk").setup({
-				chunk = {
-					enable = true,
-				},
-				indent = {
-					enable = true,
-				},
-			})
-		end,
+		opts = {
+			chunk = { enable = true },
+			indent = { enable = true },
+		},
 	},
 	{
 		"hrsh7th/nvim-cmp",
-		--        event = 'InsertEnter',
-		lazy = true,
-		event = { "BufReadPre", "BufNewFile" },
+		event = { "InsertEnter", "CmdlineEnter" },
 		dependencies = {
 			"hrsh7th/cmp-nvim-lsp",
 			"hrsh7th/cmp-buffer",
@@ -133,17 +183,20 @@ return {
 			{ "saadparwaiz1/cmp_luasnip", dependencies = { "L3MON4D3/LuaSnip" } },
 			"onsails/lspkind-nvim",
 			"hrsh7th/cmp-nvim-lua",
-			-- { 'jc-doyle/cmp-pandoc-references',
-			--    ft = { 'markdown', 'pandoc', 'rmd', 'quarto', 'qmd' },
-			-- },
 			"aspeddro/cmp-pandoc.nvim",
-			"jmbuhr/otter.nvim",
-			--            'rinx/cmp-skkeleton',
 		},
+		config = function()
+			require("completion")
+		end,
 	},
 	{
 		"folke/which-key.nvim",
 		event = "VeryLazy",
+		opts = {
+			spec = {
+				{ "<leader>tt", desc = "Markdown Table" },
+			},
+		},
 		keys = {
 			{
 				"<leader>?",
@@ -156,41 +209,41 @@ return {
 	},
 	{
 		"folke/noice.nvim",
-		lazy = true,
-		-- event = 'VeryLazy',
-		-- setup() is called in config.lua
+		event = "VeryLazy",
 		dependencies = {
 			"MunifTanjim/nui.nvim",
 			{
 				"rcarriga/nvim-notify",
-				opts = {
-					timeout = 3000,
+				opts = { timeout = 3000 },
+			},
+		},
+		opts = {
+			lsp = {
+				-- override markdown rendering so that **cmp** and other plugins use **Treesitter**
+				override = {
+					["vim.lsp.util.convert_input_to_markdown_lines"] = true,
+					["vim.lsp.util.stylize_markdown"] = true,
+					["cmp.entry.get_documentation"] = true,
 				},
+			},
+			presets = {
+				bottom_search = true, -- use a classic bottom cmdline for search
+				command_palette = true, -- position the cmdline and popupmenu together
+				long_message_to_split = true, -- long messages will be sent to a split
+				inc_rename = false, -- enables an input dialog for inc-rename.nvim
+				lsp_doc_border = false, -- add a border to hover docs and signature help
 			},
 		},
 	},
 	{ "dhruvasagar/vim-table-mode", ft = "markdown" },
 	{ "RRethy/vim-illuminate", event = { "BufReadPre", "BufNewFile" } },
-	-- {
-	--     'quarto-dev/quarto-nvim',
-	--     config = function()
-	--         require("quarto").setup({})
-	--     end,
-	-- },
-	--    {
-	--        'brianhuster/live-preview.nvim',
-	--    },
 	{
 		"MeanderingProgrammer/render-markdown.nvim",
+		ft = "markdown",
 		dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
 		opts = {},
 	},
-	{
-		"windwp/nvim-ts-autotag",
-		config = function()
-			require("nvim-ts-autotag").setup()
-		end,
-	},
+	{ "windwp/nvim-ts-autotag", event = { "BufReadPre", "BufNewFile" }, opts = {} },
 	{
 		"echasnovski/mini.nvim",
 		version = "*",
@@ -211,33 +264,65 @@ return {
 	{
 		"nvim-telescope/telescope.nvim",
 		tag = "0.1.8",
-	},
-	{
-		"jedrzejboczar/possession.nvim",
+		cmd = "Telescope",
+		dependencies = { "nvim-lua/plenary.nvim" },
+		keys = {
+			{ "<leader>ft", "<cmd>Telescope find_files<CR>", desc = "Telescope find files" },
+			{ "<leader>fg", "<cmd>Telescope live_grep<CR>", desc = "Telescope live grep" },
+			{ "<leader>fb", "<cmd>Telescope buffers<CR>", desc = "Telescope buffers" },
+			{ "<leader>fh", "<cmd>Telescope help_tags<CR>", desc = "Telescope help tags" },
+			{ "<leader>dp", "<cmd>Telescope possession list<CR>", desc = "Telescope possession list" },
+		},
 		config = function()
-			require("possession").setup({
-				session_dir = "/home/tomishing/Dropbox/neovim/possession",
-				commands = {
-					save = "PSave",
-					load = "PLoad",
-					delete = "PDelete",
-					list = "PList",
-					close = "PClose",
-				},
-			})
+			require("telescope").load_extension("possession")
 		end,
 	},
 	{
+		"jedrzejboczar/possession.nvim",
+		dependencies = { "nvim-lua/plenary.nvim" },
+		opts = {
+			session_dir = "/home/tomishing/Dropbox/neovim/possession",
+			commands = {
+				save = "PSave",
+				load = "PLoad",
+				delete = "PDelete",
+				list = "PList",
+				close = "PClose",
+			},
+		},
+	},
+	{
 		"hedyhli/outline.nvim",
-		lazy = true,
 		cmd = { "Outline", "OutlineOpen" },
-		keys = { -- Example mapping to toggle outline
+		keys = {
 			{ "<leader>o", "<cmd>Outline<CR>", desc = "Toggle outline" },
 		},
-		opts = {},
+		opts = {
+			outline_window = { width = 30 },
+		},
 	},
 	{
 		"stevearc/conform.nvim",
-		opts = {},
+		event = "BufWritePre",
+		cmd = "ConformInfo",
+		opts = {
+			formatters_by_ft = {
+				javascript = { "biome" },
+				javascriptreact = { "biome" },
+				typescript = { "biome" },
+				typescriptreact = { "biome" },
+				json = { "biome" },
+				markdown = { "prettierd" },
+				html = { "prettierd" },
+				yaml = { "prettierd" },
+				lua = { "stylua" },
+				python = { "ruff" },
+				sql = { "sqlfluff", "sqlfmt", stop_after_first = true },
+			},
+			format_on_save = {
+				timeout_ms = 1000,
+				lsp_format = "never", -- prevent LSP formatting conflicts
+			},
+		},
 	},
 }
