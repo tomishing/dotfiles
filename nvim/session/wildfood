@@ -14,8 +14,8 @@ else
   set shortmess=aoO
 endif
 badd +106 ~/Dropbox/R/wildfoods/wildfood.R
-badd +25 ~/Dropbox/R/wildfoods/plants.R
-badd +22 ~/Dropbox/R/wildfoods/antioxidant.R
+badd +1 ~/Dropbox/R/wildfoods/plants.R
+badd +1 ~/Dropbox/R/wildfoods/antioxidant.R
 argglobal
 %argdel
 edit ~/Dropbox/R/wildfoods/plants.R
@@ -35,21 +35,21 @@ set winminheight=0
 set winheight=1
 set winminwidth=0
 set winwidth=1
-exe 'vert 1resize ' . ((&columns * 133 + 134) / 268)
-exe 'vert 2resize ' . ((&columns * 134 + 134) / 268)
+exe 'vert 1resize ' . ((&columns * 50 + 51) / 102)
+exe 'vert 2resize ' . ((&columns * 51 + 51) / 102)
 argglobal
 balt ~/Dropbox/R/wildfoods/wildfood.R
-setlocal fdm=manual
-setlocal fde=0
-setlocal fmr={{{,}}}
-setlocal fdi=#
-setlocal fdl=1
-setlocal fml=1
-setlocal fdn=20
-setlocal fen
+setlocal foldmethod=manual
+setlocal foldexpr=0
+setlocal foldmarker={{{,}}}
+setlocal foldignore=#
+setlocal foldlevel=1
+setlocal foldminlines=1
+setlocal foldnestmax=20
+setlocal foldenable
 silent! normal! zE
 let &fdl = &fdl
-let s:l = 25 - ((24 * winheight(0) + 29) / 58)
+let s:l = 25 - ((21 * winheight(0) + 25) / 50)
 if s:l < 1 | let s:l = 1 | endif
 keepjumps exe s:l
 normal! zt
@@ -63,27 +63,27 @@ if &buftype ==# 'terminal'
   silent file ~/Dropbox/R/wildfoods/antioxidant.R
 endif
 balt ~/Dropbox/R/wildfoods/wildfood.R
-setlocal fdm=manual
-setlocal fde=0
-setlocal fmr={{{,}}}
-setlocal fdi=#
-setlocal fdl=1
-setlocal fml=1
-setlocal fdn=20
-setlocal fen
+setlocal foldmethod=manual
+setlocal foldexpr=0
+setlocal foldmarker={{{,}}}
+setlocal foldignore=#
+setlocal foldlevel=1
+setlocal foldminlines=1
+setlocal foldnestmax=20
+setlocal foldenable
 silent! normal! zE
 let &fdl = &fdl
-let s:l = 74 - ((56 * winheight(0) + 29) / 58)
+let s:l = 1 - ((0 * winheight(0) + 25) / 50)
 if s:l < 1 | let s:l = 1 | endif
 keepjumps exe s:l
 normal! zt
-keepjumps 74
-normal! 02|
+keepjumps 1
+normal! 0
 lcd ~/Dropbox/R/wildfoods
 wincmd w
 2wincmd w
-exe 'vert 1resize ' . ((&columns * 133 + 134) / 268)
-exe 'vert 2resize ' . ((&columns * 134 + 134) / 268)
+exe 'vert 1resize ' . ((&columns * 50 + 51) / 102)
+exe 'vert 2resize ' . ((&columns * 51 + 51) / 102)
 tabnext 1
 if exists('s:wipebuf') && len(win_findbuf(s:wipebuf)) == 0 && getbufvar(s:wipebuf, '&buftype') isnot# 'terminal'
   silent exe 'bwipe ' . s:wipebuf
