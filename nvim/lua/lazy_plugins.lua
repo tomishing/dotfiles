@@ -121,6 +121,7 @@ return {
 	{ -- lsp
 		"neovim/nvim-lspconfig",
 		event = { "BufReadPre", "BufNewFile" },
+		cmd = { "Mason", "MasonInstall", "MasonUninstall", "MasonUpdate", "MasonLog", "LspInfo", "LspLog", "LspStart", "LspStop", "LspRestart" },
 		dependencies = {
 			"williamboman/mason.nvim",
 			"williamboman/mason-lspconfig.nvim",
@@ -141,8 +142,6 @@ return {
 			})
 			-- mason-lspconfig v2 automatically enables every server installed with Mason.
 			require("mason-lspconfig").setup()
-			-- Also enable servers that may be installed outside Mason (calling enable twice is harmless).
-			vim.lsp.enable({ "r_language_server", "pyright", "lua_ls", "sqlls", "vimls", "html", "marksman", "yamlls" })
 		end,
 	},
 	{
@@ -282,6 +281,7 @@ return {
 		dependencies = { "nvim-lua/plenary.nvim" },
 		opts = {
 			session_dir = "/home/tomishing/Dropbox/neovim/possession",
+			autosave = { current = true },
 			commands = {
 				save = "PSave",
 				load = "PLoad",
