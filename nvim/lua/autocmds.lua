@@ -68,3 +68,47 @@ autocmd(
         end,
     }
 )
+
+-- ]] / [[ jump to the next / previous slide (## heading) in quarto files.
+-- Neovim only maps these for markdown. "##" comments in code chunks are skipped.
+local function jump_slide(dir)
+    local slides, fence = {}, nil
+    for i, line in ipairs(api.nvim_buf_get_lines(0, 0, -1, false)) do
+        local ticks = line:match("^%s*(```+)") or line:match("^%s*(~~~+)")
+        if fence then
+            if ticks and vim.startswith(ticks, fence) and line:match("^%s*[`~]+%s*$") then
+                fence = nil
+            end
+        elseif ticks then
+            fence = ticks
+        elseif line:match("^##%s") then
+            slides[#slides + 1] = i
+        end
+    end
+    local cur, count, target = fn.line("."), vim.v.count1, nil
+    for i = dir > 0 and 1 or #slides, dir > 0 and #slides or 1, dir do
+        if (slides[i] - cur) * dir > 0 then
+            target, count = slides[i], count - 1
+            if count == 0 then break end
+        end
+    end
+    if target then
+        vim.cmd("normal! m'") -- so <C-o> jumps back
+        api.nvim_win_set_cursor(0, { target, 0 })
+        vim.cmd("normal! zv") -- open folds at the slide
+    end
+end
+
+augroup('QuartoSlides', opt)
+autocmd(
+    'FileType',
+    {
+        group = 'QuartoSlides',
+        pattern = 'quarto',
+        callback = function(args)
+            local modes = { 'n', 'x', 'o' }
+            vim.keymap.set(modes, ']]', function() jump_slide(1) end, { buffer = args.buf, desc = 'Next slide' })
+            vim.keymap.set(modes, '[[', function() jump_slide(-1) end, { buffer = args.buf, desc = 'Previous slide' })
+        end,
+    }
+)
