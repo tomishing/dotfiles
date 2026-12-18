@@ -70,27 +70,43 @@ return {
 		},
 	},
 	{
+		-- `main` branch (rewrite for Neovim 0.11+). The old `master` branch broke
+		-- highlighting in .qmd files with code chunks on Neovim 0.13 (2026-12-17).
+		-- main does not support lazy-loading; highlighting is started below.
 		"nvim-treesitter/nvim-treesitter",
+		branch = "main",
+		lazy = false,
 		build = ":TSUpdate",
-		event = { "BufReadPost", "BufNewFile" },
 		config = function()
-			require("nvim-treesitter.configs").setup({
-				ensure_installed = {
-					"r",
-					"json",
-					"python",
-					"lua",
-					"html",
-					"css",
-					"yaml",
-					"vim",
-					"regex",
-					"bash",
-					"markdown",
-					"markdown_inline",
-					"javascript",
-				},
-				highlight = { enable = true },
+			require("nvim-treesitter").setup()
+			-- async; a no-op for parsers that are already installed
+			require("nvim-treesitter").install({
+				"r",
+				"json",
+				"python",
+				"lua",
+				"html",
+				"css",
+				"yaml",
+				"vim",
+				"vimdoc",
+				"query",
+				"regex",
+				"bash",
+				"markdown",
+				"markdown_inline",
+				"javascript",
+				"latex",
+			})
+			-- quarto/rmd use the markdown parser (quarto-nvim also registers this)
+			vim.treesitter.language.register("markdown", { "quarto", "rmd" })
+			-- Same as the old `highlight = { enable = true }`: start treesitter for
+			-- every filetype that has a parser; silently skip the rest.
+			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("user_treesitter_start", { clear = true }),
+				callback = function(args)
+					pcall(vim.treesitter.start, args.buf)
+				end,
 			})
 		end,
 	},
@@ -289,7 +305,46 @@ return {
 				list = "PList",
 				close = "PClose",
 			},
+			plugins = {
+				delete_hidden_buffers = {
+					-- default is { "before_load", "before_save" }; possession merges lists by
+					-- index, so slot 2 must be set to false explicitly. Saving should not
+					-- delete buffers (it aborts :PSave when a hidden buffer is modified).
+					hooks = { "before_load", false },
+					force = function(buf)
+						return _G.possession_disposable_buf(buf)
+					end,
+				},
+			},
 		},
+		config = function(_, opts)
+			-- Buffers that are safe to force-delete: terminals (e.g. a running
+			-- `quarto preview`) and otter.nvim's hidden helper buffers (*.otter.*),
+			-- which are unlisted and always "modified". Real files are never forced.
+			-- Also unnamed buffers with at most 3 characters: a stray key typed into the
+			-- empty startup buffer would otherwise block every session switch.
+			_G.possession_disposable_buf = function(buf)
+				local name = vim.api.nvim_buf_get_name(buf)
+				if name == "" and vim.bo[buf].buftype == "" then
+					local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+					return #lines <= 1 and vim.fn.strchars(vim.trim(lines[1] or "")) <= 3
+				end
+				return vim.bo[buf].buftype == "terminal" or name:match("%.otter%.[^/]+$") ~= nil
+			end
+			require("possession").setup(opts)
+			-- :PClose deletes buffers without force, which fails (E89) on the buffers
+			-- above. Remove them first; other buffers are still protected.
+			local session = require("possession.session")
+			local close = session.close
+			session.close = function(force)
+				for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+					if vim.api.nvim_buf_is_valid(buf) and _G.possession_disposable_buf(buf) then
+						pcall(vim.api.nvim_buf_delete, buf, { force = true })
+					end
+				end
+				return close(force)
+			end
+		end,
 	},
 	{
 		"hedyhli/outline.nvim",
