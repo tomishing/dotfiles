@@ -22,7 +22,7 @@ config.window_padding = {
 
 -- Behaviour
 config.front_end = "OpenGL"
-config.enable_wayland = false
+-- config.enable_wayland = false
 config.check_for_updates = false
 config.warn_about_missing_glyphs = false
 
@@ -62,7 +62,7 @@ config.keys = {
 
 	-- Panes: focus
 	{
-		key = "o",
+		key = "n",
 		mods = "LEADER",
 		action = act.ActivatePaneDirection("Next"),
 	},
