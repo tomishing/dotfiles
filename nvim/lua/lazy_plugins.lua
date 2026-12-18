@@ -68,6 +68,14 @@ return {
 			},
 			filters = { dotfiles = false },
 		},
+		config = function(_, opts)
+			require("nvim-tree").setup(opts)
+			-- On Neovim 0.13+ nvim-tree restores itself on SessionLoadPost, which closes the
+			-- tree possession has just reopened. Let possession handle it alone.
+			for _, event in ipairs({ "SessionWritePre", "SessionLoadPost" }) do
+				pcall(vim.api.nvim_clear_autocmds, { group = "NvimTree", event = event })
+			end
+		end,
 	},
 	{
 		-- `main` branch (rewrite for Neovim 0.11+). The old `master` branch broke
@@ -298,6 +306,16 @@ return {
 		opts = {
 			session_dir = "/home/tomishing/Dropbox/neovim/possession",
 			autosave = { current = true },
+			hooks = {
+				-- nvim-tree keeps its old root once opened; point it at the loaded session.
+				-- (sync_root_with_cwd would also move it on every file change, due to autochdir.)
+				after_load = function()
+					local core = package.loaded["nvim-tree.core"]
+					if core and core.get_explorer() then
+						require("nvim-tree.api").tree.change_root(vim.fn.getcwd())
+					end
+				end,
+			},
 			commands = {
 				save = "PSave",
 				load = "PLoad",
